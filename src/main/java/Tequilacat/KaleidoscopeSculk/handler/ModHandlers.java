@@ -97,7 +97,9 @@ public class ModHandlers {
                     simpleTooltip(ModItems.ECHO_SEED, "echo_seed", ChatFormatting.GRAY),
                     simpleTooltip(ModItems.SCULK_BRANCH, "sculk_branch", ChatFormatting.GRAY),
                     simpleTooltip(ModItems.SCULK_PINAPPLE, "sculk_pinapple", ChatFormatting.DARK_GRAY),
-                    simpleTooltip(ModItems.SOUL, "soul", ChatFormatting.GRAY)
+                    simpleTooltip(ModItems.SOUL, "soul", ChatFormatting.GRAY),
+                    simpleTooltip(ModItems.SCULK_PINAPPLE_JELLY, "sculk_pinapple_jelly", ChatFormatting.GRAY),
+                    simpleTooltip(ModItems.EROSION_DUMPLING_SKEWER, "erosion_dumpling_skewer", ChatFormatting.GRAY)
             );
             simpleTooltips = cached;
         }

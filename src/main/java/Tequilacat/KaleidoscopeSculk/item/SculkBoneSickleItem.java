@@ -3,10 +3,13 @@ package Tequilacat.KaleidoscopeSculk.item;
 import com.github.ysbbbbbb.kaleidoscopecookery.api.event.SickleHarvestEvent;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.RiceCropBlock;
 import com.github.ysbbbbbb.kaleidoscopecookery.block.crop.TeaTreeBlock;
+import com.github.ysbbbbbb.kaleidoscopecookery.init.ModEnchantments;
 import com.github.ysbbbbbb.kaleidoscopecookery.init.tag.TagMod;
 import com.github.ysbbbbbb.kaleidoscopecookery.item.SickleItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +24,7 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -48,6 +52,8 @@ public class SculkBoneSickleItem extends SickleItem {
 
     private static final int HARVEST_RADIUS_XZ = 4;
     private static final int HARVEST_HEIGHT = 3;
+    /** Max level of the Cookery Sweep enchantment used to widen the harvest area. */
+    private static final int MAX_SWEEP_LEVEL = 3;
 
     public SculkBoneSickleItem() {
         super(SCULK_BONE_SICKLE_TIER,
@@ -70,19 +76,20 @@ public class SculkBoneSickleItem extends SickleItem {
         BlockPos clickedPos = context.getClickedPos();
         ItemStack stack = context.getItemInHand();
 
+        // Cookery 1.6+: the Sweep enchantment widens the harvest area, same as the vanilla Cookery sickle.
+        int sweepLevel = Math.min(getSweepLevel(level, stack), MAX_SWEEP_LEVEL);
+        int radiusXZ = HARVEST_RADIUS_XZ + sweepLevel;
+
         int centerX = clickedPos.getX();
         int centerY = clickedPos.getY();
         int centerZ = clickedPos.getZ();
 
         BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
-        int breakCount = 0;
-        for (int x = -HARVEST_RADIUS_XZ; x <= HARVEST_RADIUS_XZ; x++) {
+        for (int x = -radiusXZ; x <= radiusXZ; x++) {
             for (int y = 0; y <= HARVEST_HEIGHT; y++) {
-                for (int z = -HARVEST_RADIUS_XZ; z <= HARVEST_RADIUS_XZ; z++) {
+                for (int z = -radiusXZ; z <= radiusXZ; z++) {
                     mutablePos.set(centerX + x, centerY + y, centerZ + z);
-                    if (harvest(level, player, stack, mutablePos)) {
-                        breakCount++;
-                    }
+                    harvest(level, player, stack, mutablePos);
                 }
             }
         }
@@ -92,11 +99,37 @@ public class SculkBoneSickleItem extends SickleItem {
                 SoundEvents.PLAYER_ATTACK_SWEEP, player.getSoundSource(),
                 1.0F, 1.0F);
         player.sweepAttack();
-        if (breakCount > 0) {
-            stack.hurtAndBreak(breakCount, player, EquipmentSlot.MAINHAND);
-        }
+        stack.hurtAndBreak(durabilityCost(sweepLevel), player, EquipmentSlot.MAINHAND);
         player.getCooldowns().addCooldown(this, 7);
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Cookery 1.6+: the Sweep enchantment costs a fixed durability amount per level (1 / 2 / 4 / 8),
+     * independent of how many blocks were actually harvested.
+     */
+    private static int durabilityCost(int sweepLevel) {
+        return switch (sweepLevel) {
+            case 1 -> 2;
+            case 2 -> 4;
+            case 3 -> 8;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Reads the level of the Cookery Sweep enchantment from the held sickle.
+     */
+    private static int getSweepLevel(Level level, ItemStack stack) {
+        ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        if (enchantments.isEmpty()) {
+            return 0;
+        }
+        return level.registryAccess()
+                .registryOrThrow(Registries.ENCHANTMENT)
+                .getHolder(ModEnchantments.SWEEP)
+                .map(enchantments::getLevel)
+                .orElse(0);
     }
 
     private boolean harvest(Level level, Player player, ItemStack stack, BlockPos pos) {

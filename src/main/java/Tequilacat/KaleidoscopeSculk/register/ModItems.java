@@ -112,6 +112,8 @@ public class ModItems {
                         output.accept(ModItems.PORK_ANCIENT_BONE_SOUP.get());
                         output.accept(ModItems.SOUL_PANCAKE.get());
                         output.accept(ModItems.SCULK_MOONCAKE.get());
+                        output.accept(ModItems.SCULK_PINAPPLE_JELLY.get());
+                        output.accept(ModItems.EROSION_DUMPLING_SKEWER.get());
                         output.accept(ModItems.COOKED_EERIE_MEAT.get());
 
 
@@ -131,6 +133,7 @@ public class ModItems {
                         if (echoPuer != Items.AIR) {
                             output.accept(echoPuer);
                         }
+
                         output.accept(ModItems.maxLevelDrink(ModItems.HUADIAO_WINE));
                         output.accept(ModItems.maxLevelDrink(ModItems.HONGLAN_WINE));
 
@@ -254,6 +257,8 @@ public class ModItems {
             Item::new,
             new Item.Properties()
     );
+
+
 
 
     public static final DeferredItem<Item> SCULK_DOUGH = ITEMS.registerItem(
@@ -481,6 +486,26 @@ public class ModItems {
                             .build())
     );
 
+    public static final DeferredItem<Item> SCULK_PINAPPLE_JELLY = ITEMS.registerItem(
+            "sculk_pinapple_jelly",
+            Item::new,
+            new Item.Properties()
+                    .food(new FoodProperties.Builder()
+                            .nutrition(9)
+                            .saturationModifier(0.65f)
+                            .build())
+    );
+
+    public static final DeferredItem<Item> EROSION_DUMPLING_SKEWER = ITEMS.registerItem(
+            "erosion_dumpling_skewer",
+            Item::new,
+            new Item.Properties()
+                    .food(new FoodProperties.Builder()
+                            .nutrition(14)
+                            .saturationModifier(0.6f)
+                            .build())
+    );
+
     private static final ResourceKey<CreativeModeTab> COOKERY_MAIN_TAB = ResourceKey.create(
             Registries.CREATIVE_MODE_TAB,
             ResourceLocation.fromNamespaceAndPath("kaleidoscope_cookery", "cookery_main"));
@@ -499,11 +524,13 @@ public class ModItems {
             return;
         }
 
-        Item echoPuer = TeacupRegistry.getItem(ModRegistries.ECHO_PUER);
-        if (echoPuer == Items.AIR) {
-            return;
-        }
+        removeFromCookeryTabs(event, ModRegistries.ECHO_PUER);
+    }
 
-        event.remove(new ItemStack(echoPuer), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+    private static void removeFromCookeryTabs(BuildCreativeModeTabContentsEvent event, ResourceLocation tea) {
+        Item item = TeacupRegistry.getItem(tea);
+        if (item != Items.AIR) {
+            event.remove(new ItemStack(item), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        }
     }
 }

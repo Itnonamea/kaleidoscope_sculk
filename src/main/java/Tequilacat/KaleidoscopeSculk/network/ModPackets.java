@@ -1,8 +1,10 @@
 package Tequilacat.KaleidoscopeSculk.network;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -328,6 +330,9 @@ public final class ModPackets {
 
     public record SoulSailAbsorb() implements CustomPacketPayload {
 
+        /** Dominant colour of the sculk pineapple item texture, used for every Soul Sail prompt. */
+        private static final int SCULK_PINAPPLE_COLOR = 0x79F3FB;
+
         public static final Type<SoulSailAbsorb> TYPE =
                 new Type<>(ResourceLocation.fromNamespaceAndPath(Kaleidoscope_sculk.MODID, "soul_sail_absorb"));
 
@@ -358,14 +363,14 @@ public final class ModPackets {
                 long now = level.getGameTime();
                 Long readyAt = sail.get(ModRegistries.SOUL_SAIL_COOLDOWN.get());
                 if (readyAt != null && now < readyAt) {
-                    player.displayClientMessage(Component.translatable(
+                    player.displayClientMessage(soulSailMessage(
                             "item.kaleidoscope_sculk.soul_sail.cooldown", (readyAt - now + 19L) / 20L), true);
                     return;
                 }
 
                 LivingEntity target = findTarget(player);
                 if (target == null) {
-                    player.displayClientMessage(Component.translatable(
+                    player.displayClientMessage(soulSailMessage(
                             "item.kaleidoscope_sculk.soul_sail.no_target"), true);
                     return;
                 }
@@ -374,7 +379,7 @@ public final class ModPackets {
                 boolean creative = player.isCreative();
                 int cost = SoulSailItem.xpCost(target);
                 if (!creative && SoulSailItem.totalXpPoints(player) < cost) {
-                    player.displayClientMessage(Component.translatable(
+                    player.displayClientMessage(soulSailMessage(
                             "item.kaleidoscope_sculk.soul_sail.not_enough_xp", cost), true);
                     return;
                 }
@@ -382,6 +387,16 @@ public final class ModPackets {
                 reap(player, level, target, cost, !creative);
                 sail.set(ModRegistries.SOUL_SAIL_COOLDOWN.get(), now + SoulSailItem.cooldownTicks());
             });
+        }
+
+        /**
+         * All Soul Sail prompts share one look: the sculk pineapple's cyan, bold
+         * (GUI text is always drawn with a drop shadow).
+         */
+        private static MutableComponent soulSailMessage(String key, Object... args) {
+            return Component.translatable(key, args)
+                    .withColor(SCULK_PINAPPLE_COLOR)
+                    .withStyle(ChatFormatting.BOLD);
         }
 
         private static LivingEntity findTarget(ServerPlayer player) {

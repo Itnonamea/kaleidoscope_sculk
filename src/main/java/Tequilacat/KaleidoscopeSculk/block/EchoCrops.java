@@ -43,12 +43,30 @@ public final class EchoCrops {
     private EchoCrops() {
     }
 
+    /**
+     * Harvest loot shared by both halves of a mature plant: 1-2 echo seeds plus one sculk pineapple.
+     * Breaking either the lower block or the upper block yields the same drops.
+     */
+    private static List<ItemStack> matureDrops(Level level) {
+        int seedCount = 1 + level.random.nextInt(2);
+        List<ItemStack> drops = new ArrayList<>();
+        drops.add(new ItemStack(ModItems.ECHO_SEED.get(), seedCount));
+        drops.add(new ItemStack(ModItems.SCULK_PINAPPLE.get()));
+        return drops;
+    }
+
     public static class Bottom extends CropBlock {
 
         public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 7);
         private static final int MATURE_AGE = 7;
         private static final int RESET_AGE = 0;
 
+        /**
+         * Follows the vanilla crop / Cookery rice convention: the outline grows with the age and only
+         * reaches the full block height once mature, so young plants can be walked through.
+         * The footprint stays 0-16 because the Blockbench model is a pair of 45-degree crossed planes
+         * that span the block corner to corner.
+         */
         private static final VoxelShape[] SHAPE_BY_AGE = new VoxelShape[]{
                 Block.box(0.0D, 0.0D, 0.0D, 16.0D, 2.0D, 16.0D),
                 Block.box(0.0D, 0.0D, 0.0D, 16.0D, 4.0D, 16.0D),
@@ -217,15 +235,10 @@ public final class EchoCrops {
 
         @Override
         public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
-            List<ItemStack> drops = new ArrayList<>();
-
             if (state.getValue(AGE) >= MATURE_AGE) {
-                int seedCount = 1 + builder.getLevel().random.nextInt(2);
-                drops.add(new ItemStack(ModItems.ECHO_SEED.get(), seedCount));
-                drops.add(new ItemStack(ModItems.SCULK_PINAPPLE.get()));
+                return matureDrops(builder.getLevel());
             }
-
-            return drops;
+            return List.of();
         }
 
         @Override
@@ -248,9 +261,15 @@ public final class EchoCrops {
 
         public static final IntegerProperty AGE = IntegerProperty.create("age", 0, 7);
         private static final int MATURE_AGE = 7;
-        private static final int RESET_AGE = 0;
+        /** Age the plant falls back to after harvesting the ripe fruit from the upper block. */
+        private static final int HARVEST_RESET_AGE = 3;
 
-        private static final VoxelShape SHAPE = Block.box(4.0D, 0.0D, 4.0D, 13.0D, 10.0D, 13.0D);
+        /**
+         * Same as the Cookery rice {@code BASE_SHAPE}: a narrow centred column rather than a full block.
+         * This block is invisible, so a full-block outline would silently swallow the whole space above
+         * the plant (no placing blocks, no right-clicking, mobs pathing around nothing).
+         */
+        private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 16.0D, 14.0D);
         private static final VoxelShape EMPTY_SHAPE = Shapes.empty();
 
         public Top(Properties properties) {
@@ -287,6 +306,10 @@ public final class EchoCrops {
 
         @Override
         public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+            // Harvesting the ripe fruit from the upper block yields a single sculk pineapple.
+            if (state.getValue(AGE) >= MATURE_AGE) {
+                return List.of(new ItemStack(ModItems.SCULK_PINAPPLE.get()));
+            }
             return List.of();
         }
 
@@ -296,13 +319,12 @@ public final class EchoCrops {
             super.playerDestroy(level, player, pos, state, blockEntity, tool);
 
             if (!level.isClientSide && state.getValue(AGE) >= MATURE_AGE) {
-                ServerLevel serverLevel = (ServerLevel) level;
-                popExperience(serverLevel, pos, 5);
-
                 BlockPos belowPos = pos.below();
                 BlockState belowState = level.getBlockState(belowPos);
                 if (belowState.getBlock() instanceof Bottom) {
-                    serverLevel.setBlock(belowPos, belowState.setValue(Bottom.AGE, RESET_AGE), Block.UPDATE_ALL);
+                    // Fall back to the third growth stage instead of restarting from a seedling.
+                    ((ServerLevel) level).setBlock(belowPos,
+                            belowState.setValue(Bottom.AGE, HARVEST_RESET_AGE), Block.UPDATE_ALL);
                 }
             }
         }
@@ -316,7 +338,8 @@ public final class EchoCrops {
             super.onPlace(state, level, pos, oldState, isMoving);
 
             if (!hasCropBelow(level, pos)) {
-                level.destroyBlock(pos, true);
+                // No drops: self-removal must not hand out a free harvest.
+                level.destroyBlock(pos, false);
             }
         }
 
@@ -324,7 +347,8 @@ public final class EchoCrops {
         public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
                                     BlockPos neighborPos, boolean isMoving) {
             if (!hasCropBelow(level, pos)) {
-                level.destroyBlock(pos, true);
+                // No drops: self-removal must not hand out a free harvest.
+                level.destroyBlock(pos, false);
             }
             super.neighborChanged(state, level, pos, neighborBlock, neighborPos, isMoving);
         }

@@ -1,6 +1,7 @@
 package Tequilacat.KaleidoscopeSculk.item;
 
 import com.github.ysbbbbbb.kaleidoscopecookery.item.BowlFoodBlockItem;
+import com.github.ysbbbbbb.kaleidoscopecookery.item.KitchenKnifeItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -10,54 +11,54 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.ItemAbility;
 import org.jetbrains.annotations.Nullable;
 import Tequilacat.KaleidoscopeSculk.block.FoodBiteBlock;
 import Tequilacat.KaleidoscopeSculk.register.ModBlocks;
 
 import java.util.Optional;
 
-import static net.neoforged.neoforge.common.ItemAbilities.SWORD_DIG;
-
 public final class SimpleItems {
 
     private SimpleItems() {
     }
 
-    public static class ErosionKnife extends SwordItem {
+    /**
+     * Extends the Cookery kitchen knife so it counts as one (tooltip, {@code SWORD_DIG} ability and the
+     * Cookery enchantment tag), while keeping this mod's own damage and speed values.
+     */
+    public static class ErosionKnife extends KitchenKnifeItem {
 
         public ErosionKnife() {
-            super(Tiers.STONE, new Properties()
-                    .durability(500)
-                    .attributes(SwordItem.createAttributes(Tiers.STONE, 3, -2.0f)));
+            super(Tiers.STONE, new Properties().durability(500));
         }
 
+        /** The parent constructor forces its own attributes, so restore this knife's custom ones. */
         @Override
-        public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
-            return itemAbility == SWORD_DIG;
+        public ItemAttributeModifiers getDefaultAttributeModifiers() {
+            return SwordItem.createAttributes(Tiers.STONE, 3, -2.0f);
         }
     }
 
-    public static class SilentKnife extends SwordItem {
+    public static class SilentKnife extends KitchenKnifeItem {
 
         private static final float ATTACK_DAMAGE = 5.0f;
         private static final float ATTACK_SPEED = -2.2f;
 
         public SilentKnife() {
-            super(Tiers.DIAMOND, new Properties()
-                    .durability(1800)
-                    .attributes(SwordItem.createAttributes(Tiers.DIAMOND, ATTACK_DAMAGE, ATTACK_SPEED)));
+            super(Tiers.DIAMOND, new Properties().durability(1800));
         }
 
+        /** The parent constructor forces its own attributes, so restore this knife's custom ones. */
         @Override
-        public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility) {
-            return itemAbility == SWORD_DIG;
+        public ItemAttributeModifiers getDefaultAttributeModifiers() {
+            return SwordItem.createAttributes(Tiers.DIAMOND, ATTACK_DAMAGE, ATTACK_SPEED);
         }
     }
 
